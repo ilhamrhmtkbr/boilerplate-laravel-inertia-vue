@@ -11,7 +11,7 @@ defineProps({
 
       <!-- Brand -->
       <div class="text-center grid gap-[var(--xs)]">
-        <img :src="'/assets/images/logo.svg'" alt="Logo" class="w-12 h-12 mx-auto"
+        <img src="/images/logo.svg" alt="Logo" class="w-12 h-12 mx-auto"
              onerror="this.style.display='none'" />
         <h1 class="text-[length:var(--xx)] font-bold">{{ title }}</h1>
         <p v-if="subtitle" class="text-[length:var(--s)] text-link">{{ subtitle }}</p>

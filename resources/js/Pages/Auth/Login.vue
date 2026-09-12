@@ -82,13 +82,13 @@ const submit = async () => {
           <input v-model="form.remember" type="checkbox" class="rounded border-line" />
           Remember me
         </label>
-        <a
+        <a :href="route('auth.forgot-password')"
           class="text-[length:var(--s)] text-primary hover:underline">
           Forgot password?
         </a>
       </div>
 
-      <Button text="Sign In" :loading="form.processing || !recaptchaReady" @click="submit" />
+      <Button text="Sign In" :loading="form.processing || !recaptchaReady" class="w-full" @click="submit" />
 
       <!-- Divider -->
       <div class="flex items-center gap-[var(--m)]">
@@ -103,7 +103,7 @@ const submit = async () => {
 
       <p class="text-center text-[length:var(--s)] text-link">
         Don't have an account?
-        <a class="text-primary hover:underline font-medium">Sign Up</a>
+        <a :href="route('auth.register')" class="text-primary hover:underline font-medium">Sign Up</a>
       </p>
 
     </div>

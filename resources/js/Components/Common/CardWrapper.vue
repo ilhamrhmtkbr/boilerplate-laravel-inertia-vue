@@ -31,7 +31,7 @@ Contoh pakai:
        <a class="text-success hover:font-medium hover:text-underline">Contact</a>
      </template>
      <template #datetime>
-       <p class="text-link text-[length:var(--s)] font-light">5 min ago</p>
+       <div class="text-link text-[length:var(--s)] font-light">5 min ago</div>
      </template>
    </CardWrapper>
 </div>
@@ -55,12 +55,12 @@ Contoh pakai:
     </div>
 
     <!-- Slot datetime: timestamp / label waktu -->
-    <div
+    <p
         v-if="$slots.datetime"
         class="text-[var(--xs)] italic font-thin text-link"
     >
       <slot name="datetime"/>
-    </div>
+    </p>
 
   </div>
 </template>
