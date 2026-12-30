@@ -12,44 +12,35 @@ import Toast          from '@/Components/Common/Toast.vue'
 import LoadingSpinner from '@/Components/Common/LoadingSpinner.vue'
 import SectionTitle   from '@/Components/Common/SectionTitle.vue'
 import Modal          from '@/Components/Common/Modal.vue'
+import useFlashToast from '@/Utils/useFlashToast'
+import useCan        from '@/Utils/useCan'
 
 const props = defineProps({
-  items:   { type: Object, default: () => ({ data: [], meta: { current_page:1, last_page:1, per_page:15, total:0 } }) },
-  filters: { type: Object, default: () => ({ search:'', sort:'created_at', order:'desc', per_page:15 }) },
-  flash:   { type: Object, default: () => ({}) },
+  items:   { type: Object, default: () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 15, total: 0 } }) },
+  filters: { type: Object, default: () => ({ search: '', sort: 'created_at:desc', per_page: 15 }) },
 })
 
 const search  = ref(props.filters.search   ?? '')
-const sort    = ref(props.filters.sort     ?? 'created_at')
-const order   = ref(props.filters.order    ?? 'desc')
+const sort    = ref(props.filters.sort     ?? 'created_at:desc')
 const perPage = ref(props.filters.per_page ?? 15)
 const loading = ref(false)
 
-const toast       = reactive({ show: false, message: '', type: 'success' })
 const deleteModal = reactive({ show: false, targetId: null, targetName: '' })
+const { toast, showToast, closeToast } = useFlashToast()
+const can = useCan('accounting.chart-of-accounts')
 
-if (props.flash?.success) {
-  toast.show = true; toast.message = props.flash.success; toast.type = 'success'
-  setTimeout(() => { toast.show = false }, 3500)
-}
-if (props.flash?.error) {
-  toast.show = true; toast.message = props.flash.error; toast.type = 'danger'
-  setTimeout(() => { toast.show = false }, 4000)
-}
+const query = () => ({ search: search.value || undefined, sort: sort.value, per_page: perPage.value })
 
 const fetchData = (page = 1) => {
   loading.value = true
-  router.get(route('accounting.chart-of-accounts.index'), {
-    search: search.value || undefined, sort: sort.value || undefined,
-    order: order.value || undefined, per_page: perPage.value || undefined, page,
-  }, { preserveState: true, preserveScroll: true, onFinish: () => { loading.value = false } })
+  router.get(route('accounting.chart-of-accounts.index'), { ...query(), page },
+    { preserveState: true, preserveScroll: true, onFinish: () => { loading.value = false } })
 }
 
 let searchTimer = null
 watch(search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => fetchData(1), 450) })
 
-const sortBy   = (col) => { sort.value === col ? order.value = order.value === 'asc' ? 'desc' : 'asc' : (sort.value = col, order.value = 'desc'); fetchData(1) }
-const sortIcon = (col) => sort.value !== col ? '⇅' : order.value === 'asc' ? '↑' : '↓'
+const onSortChange    = (val) => { sort.value = val; fetchData(1) }
 const onPerPageChange = (val) => { perPage.value = val; fetchData(1) }
 
 const confirmDelete = (id, name) => { deleteModal.show = true; deleteModal.targetId = id; deleteModal.targetName = name }
@@ -57,8 +48,8 @@ const executeDelete = () => {
   if (!deleteModal.targetId) return
   router.delete(route('accounting.chart-of-accounts.destroy', deleteModal.targetId), {
     preserveScroll: true,
-    onSuccess: () => { deleteModal.show = false; toast.show = true; toast.message = 'Chart Of Accounts deleted.'; toast.type = 'success'; setTimeout(() => { toast.show = false }, 3000) },
-    onError: (err) => { deleteModal.show = false; toast.show = true; toast.message = err?.message ?? 'Failed to delete.'; toast.type = 'danger'; setTimeout(() => { toast.show = false }, 4000) },
+    onSuccess: () => { deleteModal.show = false },
+    onError: (errors) => { deleteModal.show = false; showToast(errors.general ?? 'Failed to delete.', 'danger') },
   })
 }
 
@@ -68,13 +59,13 @@ const headers = ['No.', 'Name', 'Created At', 'Actions']
 <template>
   <AppLayout>
     <div class="flex items-start justify-between flex-wrap gap-[var(--m)]">
-      <SectionTitle text="Chart Of Accounts" />
-      <Link :href="route('accounting.chart-of-accounts.create')"><Button text="+ Add Chart Of Accounts" /></Link>
+      <SectionTitle text="Chart Of Account" />
+      <Link v-if="can('create')" :href="route('accounting.chart-of-accounts.create')"><Button text="+ Add Chart Of Account" /></Link>
     </div>
 
     <!-- Toolbar -->
     <div class="flex items-center flex-wrap gap-[var(--m)]">
-      <input v-model="search" type="search" placeholder="Search Chart Of Accounts..."
+      <input v-model="search" type="search" placeholder="Search Chart Of Account..."
         class="border border-line rounded-[var(--radius-s)] px-[var(--m)] py-[calc(var(--m)/2)]
                text-[length:var(--s)] bg-surface outline-none focus:border-primary
                focus:ring-2 focus:ring-transprimary transition-all w-full max-w-[300px]" />
@@ -86,13 +77,14 @@ const headers = ['No.', 'Name', 'Created At', 'Actions']
           { label: 'Newest',    value: 'created_at:desc' },
           { label: 'Oldest',    value: 'created_at:asc'  },
         ]"
-        :value="sort + ':' + order"
-        @change="(val) => { const [s,o] = val.split(':'); sort=s; order=o; fetchData(1) }"
+        :value="sort"
+        @change="onSortChange"
       />
 
       <ExportDocs
-        :export-pdf-url="route('accounting.chart-of-accounts.export.pdf')"
-        :export-excel-url="route('accounting.chart-of-accounts.export.excel')"
+        v-if="can('export')"
+        :export-pdf-url="route('accounting.chart-of-accounts.export.pdf', query())"
+        :export-excel-url="route('accounting.chart-of-accounts.export.excel', query())"
       />
 
       <LoadingSpinner v-if="loading" size="var(--l)" />
@@ -112,8 +104,8 @@ const headers = ['No.', 'Name', 'Created At', 'Actions']
           <td class="whitespace-nowrap">
             <div class="flex items-center gap-[var(--m)]">
               <Link :href="route('accounting.chart-of-accounts.show', item.id)" class="text-primary hover:underline font-medium text-[length:var(--s)]">View</Link>
-              <Link :href="route('accounting.chart-of-accounts.edit', item.id)" class="text-success hover:underline font-medium text-[length:var(--s)]">Edit</Link>
-              <button @click="confirmDelete(item.id, item.name)"
+              <Link v-if="can('update')" :href="route('accounting.chart-of-accounts.edit', item.id)" class="text-success hover:underline font-medium text-[length:var(--s)]">Edit</Link>
+              <button v-if="can('delete')" @click="confirmDelete(item.id, item.name)"
                 class="text-danger hover:underline font-medium text-[length:var(--s)] bg-transparent border-none p-0 cursor-pointer">Delete</button>
             </div>
           </td>
@@ -131,7 +123,7 @@ const headers = ['No.', 'Name', 'Created At', 'Actions']
     <div v-else-if="!loading" class="flex flex-col items-center justify-center py-[var(--xx)]">
       <NoData />
       <p class="text-link text-[length:var(--s)] mt-[var(--m)]">
-        No Chart Of Accounts found{{ search ? ' matching "' + search + '"' : '' }}.
+        No Chart Of Account found{{ search ? ' matching "' + search + '"' : '' }}.
       </p>
     </div>
 
@@ -147,6 +139,6 @@ const headers = ['No.', 'Name', 'Created At', 'Actions']
       </div>
     </Modal>
 
-    <Toast :show="toast.show" :message="toast.message" :type="toast.type" @close="toast.show = false" />
+    <Toast :show="toast.show" :message="toast.message" :type="toast.type" @close="closeToast" />
   </AppLayout>
 </template>

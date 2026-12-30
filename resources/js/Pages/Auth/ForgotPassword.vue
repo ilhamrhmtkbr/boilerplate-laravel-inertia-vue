@@ -18,7 +18,7 @@ const toast = reactive({ show: false, message: '', type: 'success' })
 
 const submit = async () => {
   form.recaptcha_token = await getRecaptchaToken('forgot_password')
-  form.post(route('auth.forgot-password'), {
+  form.post(route('password.email'), {
     onSuccess: () => {
       sent.value = true
       toast.show = true; toast.message = 'Reset link sent! Check your email.'; toast.type = 'success'
@@ -26,7 +26,7 @@ const submit = async () => {
     },
     onError: (errors) => {
       toast.show = true
-      toast.message = errors?.email ?? errors?.recaptcha_token ?? 'Failed to send reset link.'
+      toast.message = errors?.general ?? errors?.email ?? errors?.recaptcha_token ?? 'Failed to send reset link.'
       toast.type = 'danger'
       setTimeout(() => { toast.show = false }, 4000)
     },

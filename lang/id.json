@@ -1,0 +1,22 @@
+{
+    ":name created.": ":name berhasil dibuat.",
+    ":name updated.": ":name berhasil diubah.",
+    ":name deleted.": ":name berhasil dihapus.",
+    "Invalid email or password.": "Email atau password salah.",
+    "This Google account is not registered.": "Akun Google ini belum terdaftar.",
+    "Resource not found.": "Data tidak ditemukan.",
+    "Name cannot be empty.": "Nama tidak boleh kosong.",
+    "reCAPTCHA is not configured.": "reCAPTCHA belum dikonfigurasi.",
+    "reCAPTCHA verification is temporarily unavailable.": "Verifikasi reCAPTCHA sedang tidak tersedia.",
+    "reCAPTCHA verification failed.": "Verifikasi reCAPTCHA gagal.",
+    "Google login is not configured.": "Login Google belum dikonfigurasi.",
+    "Google login is temporarily unavailable.": "Login Google sedang tidak tersedia.",
+    "Invalid Google ID token.": "Token Google tidak valid.",
+    "If that email is registered, a reset link has been sent.": "Jika email terdaftar, tautan reset sudah dikirim.",
+    "Password reset successfully. Please sign in.": "Password berhasil diubah. Silakan login.",
+    "This password reset link is invalid or has expired.": "Tautan reset password tidak valid atau sudah kedaluwarsa.",
+    "Too many attempts. Please try again in a minute.": "Terlalu banyak percobaan. Coba lagi satu menit lagi.",
+    "Forbidden": "Akses ditolak",
+    "Not Found": "Halaman tidak ditemukan",
+    "Server Error": "Terjadi kesalahan pada server"
+}

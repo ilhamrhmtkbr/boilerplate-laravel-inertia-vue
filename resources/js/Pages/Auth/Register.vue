@@ -21,9 +21,9 @@ const toast        = reactive({ show: false, message: '', type: 'danger' })
 
 const submit = async () => {
   form.recaptcha_token = await getRecaptchaToken('register')
-  form.post(route('auth.register'), {
+  form.post(route('register.store'), {
     onError: (errors) => {
-      const first = Object.values(errors)[0] ?? 'Registration failed.'
+      const first = errors.general ?? Object.values(errors)[0] ?? 'Registration failed.'
       toast.show = true; toast.message = first; toast.type = 'danger'
       setTimeout(() => { toast.show = false }, 4000)
     },

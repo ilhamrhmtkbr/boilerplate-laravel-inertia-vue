@@ -9,54 +9,54 @@ import SectionTitle from '@/Components/Common/SectionTitle.vue'
 import Breadcrumb   from '@/Components/Common/Breadcrumb.vue'
 import Modal        from '@/Components/Common/Modal.vue'
 import Toast        from '@/Components/Common/Toast.vue'
+import useFlashToast from '@/Utils/useFlashToast'
+import useCan        from '@/Utils/useCan'
 
 const props = defineProps({
-  chartOfAccount: { type: Object, required: true },
-  flash: { type: Object, default: () => ({}) },
+  record: { type: Object, required: true },
 })
 
 const deleteModal = reactive({ show: false })
-const toast       = reactive({ show: false, message: '', type: 'success' })
+const { toast, showToast, closeToast } = useFlashToast()
+const can = useCan('accounting.chart-of-accounts')
 
 const detailItems = [
-  { label: 'ID',         value: props.chartOfAccount.id         ?? '-' },
-  { label: 'Name',       value: props.chartOfAccount.name       ?? '-' },
+  { label: 'ID',         value: props.record.id         ?? '-' },
+  { label: 'Name',       value: props.record.name       ?? '-' },
   // TODO: add more entity-specific fields
-  { label: 'Created At', value: props.chartOfAccount.created_at ?? '-' },
-  { label: 'Updated At', value: props.chartOfAccount.updated_at ?? '-' },
+  { label: 'Created At', value: props.record.created_at ?? '-' },
+  { label: 'Updated At', value: props.record.updated_at ?? '-' },
 ]
 
 const executeDelete = () => {
-  router.delete(route('accounting.chart-of-accounts.destroy', props.chartOfAccount.id), {
+  router.delete(route('accounting.chart-of-accounts.destroy', props.record.id), {
     preserveScroll: true,
-    onSuccess: () => router.visit(route('accounting.chart-of-accounts.index')),
-    onError: (err) => {
+    onError: (errors) => {
       deleteModal.show = false
-      toast.show=true; toast.message=err?.message ?? 'Failed to delete.'; toast.type='danger'
-      setTimeout(()=>{toast.show=false},4000)
+      showToast(errors.general ?? 'Failed to delete.', 'danger')
     },
   })
 }
 
-const downloadPdf = () => window.open(route('accounting.chart-of-accounts.pdf', props.chartOfAccount.id), '_blank')
+const downloadPdf = () => window.open(route('accounting.chart-of-accounts.pdf', props.record.id), '_blank')
 </script>
 
 <template>
   <AppLayout>
     <div class="grid gap-[var(--xs)]">
-      <SectionTitle :text="'Chart Of Accounts: ' + chartOfAccount.name" />
+      <SectionTitle :text="'Chart Of Account: ' + record.name" />
       <Breadcrumb />
     </div>
 
     <div class="flex items-center flex-wrap gap-[var(--m)]">
-      <Link :href="route('accounting.chart-of-accounts.edit', chartOfAccount.id)"><Button text="Edit" variant="success" /></Link>
+      <Link v-if="can('update')" :href="route('accounting.chart-of-accounts.edit', record.id)"><Button text="Edit" variant="success" /></Link>
       <Button text="Download PDF"  variant="primary" type="outline" @click="downloadPdf" />
-      <Button text="Delete"        variant="danger"  type="outline" @click="deleteModal.show = true" />
+      <Button v-if="can('delete')" text="Delete" variant="danger"  type="outline" @click="deleteModal.show = true" />
       <Link :href="route('accounting.chart-of-accounts.index')"><Button text="Back to List" variant="primary" type="outline" /></Link>
     </div>
 
     <CardWrapper>
-      <h2 class="font-medium text-[length:var(--l)]">Chart Of Accounts Details</h2>
+      <h2 class="font-medium text-[length:var(--l)]">Chart Of Account Details</h2>
       <hr class="my-[var(--m)]" />
       <DataWrapper :items="detailItems" />
     </CardWrapper>
@@ -64,7 +64,7 @@ const downloadPdf = () => window.open(route('accounting.chart-of-accounts.pdf', 
     <Modal :is-open="deleteModal.show" title="Confirm Delete" @close="deleteModal.show = false">
       <div class="text-center grid gap-[var(--m)]">
         <div class="text-[length:var(--xx)]">🗑️</div>
-        <p class="font-medium">Delete <span class="text-danger font-bold">{{ chartOfAccount.name }}</span>?</p>
+        <p class="font-medium">Delete <span class="text-danger font-bold">{{ record.name }}</span>?</p>
         <p class="text-[length:var(--s)] text-link">This action cannot be undone.</p>
         <div class="flex justify-center gap-[var(--m)] mt-[var(--m)]">
           <Button text="Cancel"      variant="primary" type="outline" @click="deleteModal.show = false" />
@@ -73,6 +73,6 @@ const downloadPdf = () => window.open(route('accounting.chart-of-accounts.pdf', 
       </div>
     </Modal>
 
-    <Toast :show="toast.show" :message="toast.message" :type="toast.type" @close="toast.show = false" />
+    <Toast :show="toast.show" :message="toast.message" :type="toast.type" @close="closeToast" />
   </AppLayout>
 </template>

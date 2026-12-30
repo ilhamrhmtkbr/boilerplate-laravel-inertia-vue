@@ -26,9 +26,9 @@ const toast        = reactive({ show: false, message: '', type: 'success' })
 
 const submit = async () => {
   form.recaptcha_token = await getRecaptchaToken('reset_password')
-  form.post(route('auth.reset-password'), {
+  form.post(route('password.update'), {
     onError: (errors) => {
-      const first = Object.values(errors)[0] ?? 'Failed to reset password.'
+      const first = errors.general ?? Object.values(errors)[0] ?? 'Failed to reset password.'
       toast.show = true; toast.message = first; toast.type = 'danger'
       setTimeout(() => { toast.show = false }, 4000)
     },

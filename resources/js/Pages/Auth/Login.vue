@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { useForm }                  from '@inertiajs/vue3'
+import { router, useForm }          from '@inertiajs/vue3'
 import AuthLayout from '@/Layouts/AuthLayout.vue'
 import FormField  from '@/Components/Common/FormField.vue'
 import Button     from '@/Components/Common/Button.vue'
@@ -8,7 +8,7 @@ import Toast      from '@/Components/Common/Toast.vue'
 import { loadRecaptcha, getRecaptchaToken } from '@/Utils/recaptcha.js'
 import { initGoogleSignIn }                  from '@/Utils/googleSignIn.js'
 
-defineProps({
+const props = defineProps({
   flash: { type: Object, default: () => ({}) },
 })
 
@@ -21,23 +21,20 @@ onMounted(async () => {
 
 // ── Google One Tap ────────────────────────────────────────────
 const googleLoading = ref(false)
-const googleForm    = useForm({ id_token: '', recaptcha_token: '' })
 
 onMounted(() => {
   initGoogleSignIn('google-btn', async (idToken) => {
     googleLoading.value = true
-    try {
-      googleForm.id_token        = idToken
-      googleForm.recaptcha_token = await getRecaptchaToken('login_google')
-      googleForm.post(route('auth.login.google'), {
-        onError: (errors) => {
-          toast.show    = true
-          toast.message = errors?.id_token ?? errors?.recaptcha_token ?? 'Google login failed.'
-          toast.type    = 'danger'
-          setTimeout(() => { toast.show = false }, 4000)
-        },
-      })
-    } finally { googleLoading.value = false }
+    const rcToken = await getRecaptchaToken('login_google')
+    router.post(route('login.google'), { id_token: idToken, recaptcha_token: rcToken }, {
+      onError: (errors) => {
+        toast.show    = true
+        toast.message = errors?.general ?? errors?.email ?? errors?.id_token ?? errors?.recaptcha_token ?? 'Google login failed.'
+        toast.type    = 'danger'
+        setTimeout(() => { toast.show = false }, 4000)
+      },
+      onFinish: () => { googleLoading.value = false },
+    })
   })
 })
 
@@ -46,12 +43,15 @@ const form         = useForm({ email: '', password: '', remember: false, recaptc
 const showPassword = ref(false)
 const toast        = reactive({ show: false, message: '', type: 'danger' })
 
+// Pesan dari redirect, misalnya setelah reset password.
+if (props.flash?.success) Object.assign(toast, { show: true, message: props.flash.success, type: 'success' })
+
 const submit = async () => {
   form.recaptcha_token = await getRecaptchaToken('login')
-  form.post(route('auth.login'), {
+  form.post(route('login.store'), {
     onError: (errors) => {
       toast.show    = true
-      toast.message = errors?.email ?? errors?.password ?? errors?.recaptcha_token ?? 'Login failed.'
+      toast.message = errors?.general ?? errors?.email ?? errors?.password ?? errors?.recaptcha_token ?? 'Login failed.'
       toast.type    = 'danger'
       setTimeout(() => { toast.show = false }, 4000)
     },
@@ -82,7 +82,7 @@ const submit = async () => {
           <input v-model="form.remember" type="checkbox" class="rounded border-line" />
           Remember me
         </label>
-        <a :href="route('auth.forgot-password')"
+        <a :href="route('password.request')"
           class="text-[length:var(--s)] text-primary hover:underline">
           Forgot password?
         </a>
@@ -103,7 +103,7 @@ const submit = async () => {
 
       <p class="text-center text-[length:var(--s)] text-link">
         Don't have an account?
-        <a :href="route('auth.register')" class="text-primary hover:underline font-medium">Sign Up</a>
+        <a :href="route('register')" class="text-primary hover:underline font-medium">Sign Up</a>
       </p>
 
     </div>
